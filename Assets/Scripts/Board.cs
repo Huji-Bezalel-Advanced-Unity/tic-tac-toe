@@ -1,16 +1,17 @@
 using UnityEngine;
 using UnityEngine.Serialization;
+using UnityEngine.UIElements;
 
 namespace TicTacToe
 {
     public class Board : MonoBehaviour
     {
         [SerializeField] private Cell[] cells;
-        [SerializeField] private GameObject confirmCellClick;
+        [SerializeField] private GameObject confirmCellClickButton;
 
         private string _currentPlayer = "X";
         private bool _isGameOver;
-        private Cell _cellClicked;
+        private bool _turnConfirmed = true;
 
         private static readonly int[][] WinningLines = new int[][]
         {
@@ -27,7 +28,7 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
-            confirmCellClick.SetActive(false);
+            confirmCellClickButton.SetActive(false);
         }
 
         private void OnDisable()
@@ -38,32 +39,30 @@ namespace TicTacToe
 
         private void OnCellClicked(Cell cell)
         {
-            confirmCellClick.SetActive(true);
-            _cellClicked = cell;
+            if (!cell.IsEmpty() || !_turnConfirmed)
+            {
+                GameEvents.InvalidMove?.Invoke();
+                return;
+            }
+            
+            var turn = new Turn(this, cell,  _currentPlayer);
+            TurnsDoUndoManager.Instance.ExecuteTurn(turn);
+            confirmCellClickButton.SetActive(true);
+            _turnConfirmed = false;
         }
-
-        public void CellClickedDisapproved()
-        {
-            confirmCellClick.SetActive(false);
-        }
+        
 
         public void CellClickApproved()
         {
-            confirmCellClick.SetActive(false);
+            confirmCellClickButton.SetActive(false);
+            _turnConfirmed = true;
+
             if (_isGameOver)
             {
                 GameEvents.InvalidMove?.Invoke();
                 return;
             }
-
-            if (!_cellClicked.IsEmpty())
-            {
-                GameEvents.InvalidMove?.Invoke();
-                return;
-            }
-
-            var turn = new Turn(this, _cellClicked,  _currentPlayer);
-            TurnsDoUndoManager.Instance.ExecuteTurn(turn);
+            
             GameEvents.MoveMade?.Invoke();
 
             string winner = CheckWinner();
@@ -82,8 +81,6 @@ namespace TicTacToe
                 ResetBoard();
                 return;
             }
-
-            _cellClicked = null;
         }
 
         private void ResetBoard()
@@ -94,6 +91,8 @@ namespace TicTacToe
             }
             _currentPlayer = "X";
             _isGameOver = false;
+            _turnConfirmed = true;
+            GameEvents.BoardHasReset?.Invoke();
         }
 
         private string CheckWinner()
@@ -128,6 +127,12 @@ namespace TicTacToe
         public void SetPlayer(string player)
         {
             _currentPlayer = _currentPlayer == "X" ? "O" : "X";
+        }
+
+        public void SetTurnConfirmation(bool confirmed)
+        {
+            _turnConfirmed = confirmed;
+            confirmCellClickButton.SetActive(!confirmed);
         }
     }
 }

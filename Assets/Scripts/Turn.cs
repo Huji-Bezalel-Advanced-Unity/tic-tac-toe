@@ -19,12 +19,14 @@ namespace TicTacToe
         {
             _cell.SetMark(_player);
             _board.SetPlayer(_player);
+            _board.SetTurnConfirmation(false);
         }
 
         public void Undo()
         {
             _cell.Clear();
             _board.SetPlayer(_player);
+            _board.SetTurnConfirmation(true);
         }
     }
 }

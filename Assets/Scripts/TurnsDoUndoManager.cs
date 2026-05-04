@@ -23,11 +23,22 @@ namespace TicTacToe
             Instance = this;
         }
 
+        private void OnEnable()
+        {
+            GameEvents.BoardHasReset += Reset;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.BoardHasReset -= Reset;
+        }
+
         public void ExecuteTurn(ITurn turn)
         {
             turn.Execute();
             _undoTurnsStack.Push(turn);
             _redoTurnsStack.Clear();
+            GameEvents.CellChanged?.Invoke();
         }
 
         public void UndoTurn()
@@ -36,7 +47,7 @@ namespace TicTacToe
             var turn = _undoTurnsStack.Pop();
             turn.Undo();
             _redoTurnsStack.Push(turn);
-
+            GameEvents.CellChanged?.Invoke();
         }
 
         public void ReDoTurn()
@@ -45,6 +56,14 @@ namespace TicTacToe
             var turn = _redoTurnsStack.Pop();
             turn.Execute();
             _undoTurnsStack.Push(turn);
+            GameEvents.CellChanged?.Invoke();
+        }
+
+        private void Reset()
+        {
+            _undoTurnsStack.Clear();
+            _redoTurnsStack.Clear();
+            GameEvents.CellChanged?.Invoke();
         }
         
         public bool IsUndoEmpty() =>  _undoTurnsStack.Count == 0;
