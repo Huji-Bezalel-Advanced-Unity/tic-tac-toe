@@ -1,3 +1,4 @@
+using TicTacToe.Command_Pattern;
 using UnityEngine;
 
 namespace TicTacToe
@@ -7,7 +8,6 @@ namespace TicTacToe
         [SerializeField] private Cell[] _cells;
 
         private string _currentPlayer = "X";
-        private bool _isGameOver;
 
         private static readonly int[][] WinningLines = new int[][]
         {
@@ -24,20 +24,17 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
+            GameEvents.GameStart += ResetBoard;
         }
 
         private void OnDisable()
         {
             GameEvents.CellClicked -= OnCellClicked;
+            GameEvents.GameStart -= ResetBoard;
         }
 
         private void OnCellClicked(Cell cell)
         {
-            if (_isGameOver)
-            {
-                GameEvents.InvalidMove?.Invoke();
-                return;
-            }
 
             if (!cell.IsEmpty())
             {
@@ -45,26 +42,31 @@ namespace TicTacToe
                 return;
             }
 
+            CommandManager.Instance.ExecuteCommand(new TurnPlayCommand(this, cell));
+        }
+
+        public void PlayMove(Cell cell)
+        {
             cell.SetMark(_currentPlayer);
             GameEvents.MoveMade?.Invoke();
+            SwitchPlayer();
 
             string winner = CheckWinner();
             if (winner != "")
             {
-                _isGameOver = true;
                 GameEvents.GameWon?.Invoke(winner);
-                ResetBoard();
                 return;
             }
 
             if (IsBoardFull())
             {
-                _isGameOver = true;
                 GameEvents.GameDrawn?.Invoke();
-                ResetBoard();
-                return;
             }
 
+        }
+
+        public void SwitchPlayer()
+        {
             _currentPlayer = _currentPlayer == "X" ? "O" : "X";
         }
 
@@ -75,7 +77,6 @@ namespace TicTacToe
                 _cells[i].Clear();
             }
             _currentPlayer = "X";
-            _isGameOver = false;
         }
 
         private string CheckWinner()

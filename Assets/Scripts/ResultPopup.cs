@@ -12,7 +12,7 @@ namespace TicTacToe
 
         private void Awake()
         {
-            _newGameButton.onClick.AddListener(Hide);
+            _newGameButton.onClick.AddListener(PlayAgain);
             _root.SetActive(false);
         }
 
@@ -32,9 +32,14 @@ namespace TicTacToe
             _root.SetActive(true);
         }
 
-        private void Hide()
+        private void PlayAgain()
         {
-            _root.SetActive(false);
+            GameEvents.GameStart?.Invoke();
+        }
+
+        public void Display(bool show)
+        {
+            _root.SetActive(show);
         }
     }
 }
