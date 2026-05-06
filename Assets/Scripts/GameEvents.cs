@@ -12,6 +12,10 @@ namespace TicTacToe
         public static Action GameDrawn;
         public static Action<int, int> ScoreChanged;
         public static Action<string> ResultReady;
+        public static Action UndoRequested;
+        public static Action UndoFailed;
+        public static Action<string> UndoWinning;
+        public static Action NewGame;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()

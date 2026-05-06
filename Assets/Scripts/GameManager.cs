@@ -11,12 +11,14 @@ namespace TicTacToe
         {
             GameEvents.GameWon += OnGameWon;
             GameEvents.GameDrawn += OnGameDrawn;
+            GameEvents.UndoWinning += OnUndoWinning;
         }
 
         private void OnDisable()
         {
             GameEvents.GameWon -= OnGameWon;
             GameEvents.GameDrawn -= OnGameDrawn;
+            GameEvents.UndoWinning -= OnUndoWinning;
         }
 
         private void Start()
@@ -42,6 +44,20 @@ namespace TicTacToe
         private void OnGameDrawn()
         {
             GameEvents.ResultReady?.Invoke("Draw!");
+        }
+
+        private void OnUndoWinning(string winner)
+        {
+            if (winner == "X")
+            {
+                _scoreX--;
+            }
+            else if(winner == "O")
+            {
+                _scoreO--;
+            }
+
+            GameEvents.ScoreChanged?.Invoke(_scoreX, _scoreO);
         }
     }
 }
