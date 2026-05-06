@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TicTacToe.Command_Pattern
@@ -7,6 +8,16 @@ namespace TicTacToe.Command_Pattern
     {
         private static CommandManager _insance;
         private static Stack<ICommand> _commandStack;
+
+        private void OnEnable()
+        {
+            GameEvents.GameStart += ResetHistory;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.GameStart -= ResetHistory;
+        }
 
         public static CommandManager Instance
         {
@@ -32,6 +43,11 @@ namespace TicTacToe.Command_Pattern
         {
             if (_commandStack.Count > 0)
                 _commandStack.Pop().Undo();
+        }
+
+        private void ResetHistory()
+        {
+            _commandStack.Clear();
         }
     }
 }
