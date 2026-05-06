@@ -31,6 +31,7 @@ namespace TicTacToe
             GameEvents.CellClicked += OnCellClicked;
             GameEvents.UndoRequested += OnUndo;
             GameEvents.NewGame += ResetBoard;
+            GameEvents.ChangePlayerRequested += ChangePlayer;
         }
 
         private void OnDisable()
@@ -38,6 +39,7 @@ namespace TicTacToe
             GameEvents.CellClicked -= OnCellClicked;
             GameEvents.UndoRequested -= OnUndo;
             GameEvents.NewGame -= ResetBoard;
+            GameEvents.ChangePlayerRequested -= ChangePlayer;
         }
 
         private void OnCellClicked(Cell cell)
@@ -90,19 +92,25 @@ namespace TicTacToe
             {
                 GameEvents.UndoFailed?.Invoke();
             }
-            else if (_isGameOver)
-            {
-                GameEvents.UndoWinning?.Invoke(CheckWinner());
-                _isGameOver = false;
-                _moves.Pop().Undo();
-            }
             else
             {
-                _currentPlayer = _currentPlayer == "X" ? "O" : "X";
+                if (_isGameOver)
+                {
+                    GameEvents.UndoWinning?.Invoke(CheckWinner());
+                    _isGameOver = false;
+                }
                 _moves.Pop().Undo();
             }
         }
 
+        private void ChangePlayer(string player)
+        {
+            if (player is "X" or "O")
+            {
+                _currentPlayer = player;
+            }
+        }
+        
         private void ResetBoard()
         {
             foreach (ICommand command in _moves)

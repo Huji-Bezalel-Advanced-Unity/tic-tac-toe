@@ -21,6 +21,7 @@ namespace TicTacToe.Undo
         public void Undo()
         {
             _cell.Clear();
+            GameEvents.ChangePlayerRequested(_playerMark);
         }
     }
 }
