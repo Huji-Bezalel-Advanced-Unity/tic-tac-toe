@@ -2,12 +2,12 @@ using System;
 
 namespace TicTacToe.Undo
 {
-    public class PlaceCommand : ICommand
+    public class MoveCommand : ICommand
     {
-        private Cell _cell;
-        private String _playerMark;
+        private readonly Cell _cell;
+        private readonly String _playerMark;
         
-        public PlaceCommand(Cell cell, String playerMark)
+        public MoveCommand(Cell cell, String playerMark)
         {
             _cell = cell;
             _playerMark = playerMark;
@@ -16,12 +16,14 @@ namespace TicTacToe.Undo
         public void Execute()
         {
             _cell.SetMark(_playerMark);
+            GameEvents.MoveMade?.Invoke();
         }
 
         public void Undo()
         {
             _cell.Clear();
             GameEvents.ChangePlayerRequested(_playerMark);
+            GameEvents.UndoMade?.Invoke();
         }
     }
 }

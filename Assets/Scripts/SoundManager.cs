@@ -12,6 +12,7 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.MoveMade += OnMoveMade;
+            GameEvents.UndoMade += OnMoveMade;
             GameEvents.InvalidMove += OnInvalidMove;
             GameEvents.UndoFailed += OnInvalidMove;
             GameEvents.GameWon += OnGameWon;
@@ -25,6 +26,7 @@ namespace TicTacToe
             GameEvents.GameWon -= OnGameWon;
             GameEvents.GameDrawn -= OnGameDrawn;
             GameEvents.UndoFailed -= OnInvalidMove;
+            GameEvents.UndoMade -= OnMoveMade;
         }
 
         private void OnMoveMade()

@@ -11,14 +11,14 @@ namespace TicTacToe
         {
             GameEvents.GameWon += OnGameWon;
             GameEvents.GameDrawn += OnGameDrawn;
-            GameEvents.UndoWinning += OnUndoWinning;
+            GameEvents.UndoAfterWinning += OnUndoWinning;
         }
 
         private void OnDisable()
         {
             GameEvents.GameWon -= OnGameWon;
             GameEvents.GameDrawn -= OnGameDrawn;
-            GameEvents.UndoWinning -= OnUndoWinning;
+            GameEvents.UndoAfterWinning -= OnUndoWinning;
         }
 
         private void Start()

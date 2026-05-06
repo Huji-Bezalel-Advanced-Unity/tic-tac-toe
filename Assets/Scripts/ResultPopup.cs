@@ -20,13 +20,13 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.ResultReady += OnResultReady;
-            GameEvents.UndoWinning += OnUndo;
+            GameEvents.UndoAfterWinning += OnUndo;
         }
 
         private void OnDisable()
         {
             GameEvents.ResultReady -= OnResultReady;
-            GameEvents.UndoWinning -= OnUndo;
+            GameEvents.UndoAfterWinning -= OnUndo;
         }
 
         private void OnResultReady(string message)

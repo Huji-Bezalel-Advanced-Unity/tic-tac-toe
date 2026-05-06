@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using TicTacToe.Undo;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.UIElements;
 
 namespace TicTacToe
 {
@@ -56,11 +54,9 @@ namespace TicTacToe
                 return;
             }
 
-            // cell.SetMark(_currentPlayer);
-            PlaceCommand placeCommand = new PlaceCommand(cell, _currentPlayer);
-            placeCommand.Execute();
-            _moves.Push(placeCommand);
-            GameEvents.MoveMade?.Invoke();
+            MoveCommand moveCommand = new MoveCommand(cell, _currentPlayer);
+            moveCommand.Execute();
+            _moves.Push(moveCommand);
 
             if(!CheckEndGame())
                 _currentPlayer = _currentPlayer == "X" ? "O" : "X";
@@ -96,7 +92,7 @@ namespace TicTacToe
             {
                 if (_isGameOver)
                 {
-                    GameEvents.UndoWinning?.Invoke(CheckWinner());
+                    GameEvents.UndoAfterWinning?.Invoke(CheckWinner());
                     _isGameOver = false;
                 }
                 _moves.Pop().Undo();
@@ -113,10 +109,11 @@ namespace TicTacToe
         
         private void ResetBoard()
         {
-            foreach (ICommand command in _moves)
+            for (int i = 0; i < _cells.Length; i++)
             {
-                command.Undo();
+                _cells[i].Clear();
             }
+            
             _moves.Clear();
             _currentPlayer = "X";
             _isGameOver = false;
