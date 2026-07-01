@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TicTacToe
@@ -8,6 +9,8 @@ namespace TicTacToe
 
         private string _currentPlayer = "X";
         private bool _isGameOver;
+
+        private readonly Stack<ICommand> _history = new Stack<ICommand>();
 
         private static readonly int[][] WinningLines = new int[][]
         {
@@ -24,11 +27,13 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
+            GameEvents.UndoRequested += OnUndoRequested;
         }
 
         private void OnDisable()
         {
             GameEvents.CellClicked -= OnCellClicked;
+            GameEvents.UndoRequested -= OnUndoRequested;
         }
 
         private void OnCellClicked(Cell cell)
@@ -45,7 +50,9 @@ namespace TicTacToe
                 return;
             }
 
-            cell.SetMark(_currentPlayer);
+            ICommand command = new PlaceMarkCommand(cell, _currentPlayer);
+            command.Execute();
+            _history.Push(command);
             GameEvents.MoveMade?.Invoke();
 
             string winner = CheckWinner();
@@ -68,6 +75,18 @@ namespace TicTacToe
             _currentPlayer = _currentPlayer == "X" ? "O" : "X";
         }
 
+        private void OnUndoRequested()
+        {
+            if (_history.Count == 0)
+            {
+                return;
+            }
+
+            ICommand command = _history.Pop();
+            command.Undo();
+            _currentPlayer = _currentPlayer == "X" ? "O" : "X";
+        }
+
         private void ResetBoard()
         {
             for (int i = 0; i < _cells.Length; i++)
@@ -76,6 +95,7 @@ namespace TicTacToe
             }
             _currentPlayer = "X";
             _isGameOver = false;
+            _history.Clear();
         }
 
         private string CheckWinner()
