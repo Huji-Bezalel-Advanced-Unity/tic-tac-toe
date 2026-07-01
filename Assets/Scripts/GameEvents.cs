@@ -6,6 +6,7 @@ namespace TicTacToe
     public static class GameEvents
     {
         public static Action<Cell> CellClicked;
+        public static Action UndoRequested;
         public static Action MoveMade;
         public static Action InvalidMove;
         public static Action<string> GameWon;
@@ -17,6 +18,7 @@ namespace TicTacToe
         private static void ResetOnPlay()
         {
             CellClicked = null;
+            UndoRequested = null;
             MoveMade = null;
             InvalidMove = null;
             GameWon = null;
