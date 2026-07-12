@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,18 +13,20 @@ namespace TicTacToe
 
         private void Awake()
         {
-            _newGameButton.onClick.AddListener(Hide);
+            _newGameButton.onClick.AddListener(NewGame);
             _root.SetActive(false);
         }
 
         private void OnEnable()
         {
             GameEvents.ResultReady += OnResultReady;
+            GameEvents.UndoAfterWinning += OnUndo;
         }
 
         private void OnDisable()
         {
             GameEvents.ResultReady -= OnResultReady;
+            GameEvents.UndoAfterWinning -= OnUndo;
         }
 
         private void OnResultReady(string message)
@@ -32,9 +35,20 @@ namespace TicTacToe
             _root.SetActive(true);
         }
 
+        private void NewGame()
+        {
+            Hide();
+            GameEvents.NewGame?.Invoke();
+        }
+
         private void Hide()
         {
             _root.SetActive(false);
+        }
+
+        private void OnUndo(string winningPlayer)
+        {
+            Hide();
         }
     }
 }

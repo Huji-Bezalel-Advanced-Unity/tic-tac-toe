@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using TicTacToe.Undo;
 using UnityEngine;
 
 namespace TicTacToe
@@ -8,7 +10,8 @@ namespace TicTacToe
 
         private string _currentPlayer = "X";
         private bool _isGameOver;
-
+        private Stack<ICommand> _moves = new();
+        
         private static readonly int[][] WinningLines = new int[][]
         {
             new[] { 0, 1, 2 },
@@ -24,11 +27,17 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
+            GameEvents.UndoRequested += OnUndo;
+            GameEvents.NewGame += ResetBoard;
+            GameEvents.ChangePlayerRequested += ChangePlayer;
         }
 
         private void OnDisable()
         {
             GameEvents.CellClicked -= OnCellClicked;
+            GameEvents.UndoRequested -= OnUndo;
+            GameEvents.NewGame -= ResetBoard;
+            GameEvents.ChangePlayerRequested -= ChangePlayer;
         }
 
         private void OnCellClicked(Cell cell)
@@ -45,35 +54,67 @@ namespace TicTacToe
                 return;
             }
 
-            cell.SetMark(_currentPlayer);
-            GameEvents.MoveMade?.Invoke();
+            MoveCommand moveCommand = new MoveCommand(cell, _currentPlayer);
+            moveCommand.Execute();
+            _moves.Push(moveCommand);
 
+            if(!CheckEndGame())
+                _currentPlayer = _currentPlayer == "X" ? "O" : "X";
+        }
+
+        private bool CheckEndGame()
+        {
             string winner = CheckWinner();
             if (winner != "")
             {
                 _isGameOver = true;
                 GameEvents.GameWon?.Invoke(winner);
-                ResetBoard();
-                return;
+                return true;
             }
 
             if (IsBoardFull())
             {
                 _isGameOver = true;
                 GameEvents.GameDrawn?.Invoke();
-                ResetBoard();
-                return;
+                return true;
             }
 
-            _currentPlayer = _currentPlayer == "X" ? "O" : "X";
+            return false;
         }
 
+        private void OnUndo()
+        {
+            if (_moves.Count == 0)
+            {
+                GameEvents.UndoFailed?.Invoke();
+            }
+            else
+            {
+                if (_isGameOver)
+                {
+                    GameEvents.UndoAfterWinning?.Invoke(CheckWinner());
+                    _isGameOver = false;
+                }
+                _moves.Pop().Undo();
+            }
+        }
+
+        private void ChangePlayer(string player)
+        {
+            if (player is "X" or "O")
+            {
+                _currentPlayer = player;
+            }
+        }
+        
         private void ResetBoard()
         {
             for (int i = 0; i < _cells.Length; i++)
             {
                 _cells[i].Clear();
             }
+            
+            _moves.Clear();
             _currentPlayer = "X";
             _isGameOver = false;
         }
