@@ -108,16 +108,3 @@ Desktop.ini
 /Test
 Assets/Automation/AutomationConfiguration.asset
 Assets/Automation/AutomationConfiguration.asset.meta
-
-# AI assistants & agent tooling (local config — not committed)
-/.claude/
-/.cursor/
-/.junie/
-/.windsurfrules
-/.mcp.json
-/CLAUDE.md
-/AGENTS.md
-/.github/copilot-instructions.md
-
-# Unity MCP local tooling config
-/UserSettings/AI-Game-Developer-Config.json
