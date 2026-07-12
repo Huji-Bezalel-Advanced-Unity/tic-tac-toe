@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TicTacToe
@@ -5,6 +6,8 @@ namespace TicTacToe
     public class Board : MonoBehaviour
     {
         [SerializeField] private Cell[] _cells;
+        
+        private Stack<MoveCommand> _moves = new Stack<MoveCommand>();
 
         private string _currentPlayer = "X";
         private bool _isGameOver;
@@ -24,11 +27,15 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
+            GameEvents.Undo += UndoLastMove;
+            GameEvents.ResetBoard += ResetBoard;
         }
 
         private void OnDisable()
         {
             GameEvents.CellClicked -= OnCellClicked;
+            GameEvents.Undo -= UndoLastMove;
+            GameEvents.ResetBoard -= ResetBoard;
         }
 
         private void OnCellClicked(Cell cell)
@@ -44,16 +51,17 @@ namespace TicTacToe
                 GameEvents.InvalidMove?.Invoke();
                 return;
             }
-
-            cell.SetMark(_currentPlayer);
+            MoveCommand moveCommand = new MoveCommand(cell,_currentPlayer);
+            moveCommand.Execute();
+            _moves.Push(moveCommand);
             GameEvents.MoveMade?.Invoke();
-
+            
             string winner = CheckWinner();
             if (winner != "")
             {
                 _isGameOver = true;
                 GameEvents.GameWon?.Invoke(winner);
-                ResetBoard();
+                _currentPlayer = _currentPlayer == "X" ? "O" : "X";
                 return;
             }
 
@@ -61,12 +69,10 @@ namespace TicTacToe
             {
                 _isGameOver = true;
                 GameEvents.GameDrawn?.Invoke();
-                ResetBoard();
-                return;
             }
-
             _currentPlayer = _currentPlayer == "X" ? "O" : "X";
         }
+
 
         private void ResetBoard()
         {
@@ -74,6 +80,7 @@ namespace TicTacToe
             {
                 _cells[i].Clear();
             }
+            _moves.Clear();
             _currentPlayer = "X";
             _isGameOver = false;
         }
@@ -105,6 +112,23 @@ namespace TicTacToe
                 }
             }
             return true;
+        }
+
+        private void UndoLastMove()
+        {
+            if (_moves.Count == 0)
+            {
+                return;
+            }
+
+            if (_isGameOver)
+            {
+                _isGameOver = false;
+                GameEvents.WinUndo?.Invoke();
+            }
+            MoveCommand command = _moves.Pop();
+            command.Undo();
+            _currentPlayer = _currentPlayer == "X" ? "O" : "X";
         }
     }
 }
