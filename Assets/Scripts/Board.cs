@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TicTacToe
@@ -8,6 +9,8 @@ namespace TicTacToe
 
         private string _currentPlayer = "X";
         private bool _isGameOver;
+        
+        private Stack<ICommand> _commands;
 
         private static readonly int[][] WinningLines = new int[][]
         {
@@ -21,14 +24,25 @@ namespace TicTacToe
             new[] { 2, 4, 6 },
         };
 
+        private void Awake()
+        {
+            _commands = new Stack<ICommand>();
+        }
+
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
+            GameEvents.UndoButtonPressed += AttemptUndo;
+            GameEvents.Undo += CommitUndo;
+            GameEvents.StartNewGame += ResetBoard;
         }
 
         private void OnDisable()
         {
             GameEvents.CellClicked -= OnCellClicked;
+            GameEvents.UndoButtonPressed -= AttemptUndo;
+            GameEvents.Undo -= CommitUndo;
+            GameEvents.StartNewGame -= ResetBoard;
         }
 
         private void OnCellClicked(Cell cell)
@@ -44,27 +58,26 @@ namespace TicTacToe
                 GameEvents.InvalidMove?.Invoke();
                 return;
             }
-
-            cell.SetMark(_currentPlayer);
-            GameEvents.MoveMade?.Invoke();
+            
+            _commands.Push(new PlayCommand(cell, _currentPlayer));
+            _commands.Peek().Execute();
 
             string winner = CheckWinner();
             if (winner != "")
             {
                 _isGameOver = true;
                 GameEvents.GameWon?.Invoke(winner);
-                ResetBoard();
-                return;
-            }
-
-            if (IsBoardFull())
+            } else if (IsBoardFull())
             {
                 _isGameOver = true;
                 GameEvents.GameDrawn?.Invoke();
-                ResetBoard();
-                return;
             }
 
+            ChangeTurn();
+        }
+
+        private void ChangeTurn()
+        {
             _currentPlayer = _currentPlayer == "X" ? "O" : "X";
         }
 
@@ -76,6 +89,7 @@ namespace TicTacToe
             }
             _currentPlayer = "X";
             _isGameOver = false;
+            _commands.Clear();
         }
 
         private string CheckWinner()
@@ -105,6 +119,24 @@ namespace TicTacToe
                 }
             }
             return true;
+        }
+
+        private void AttemptUndo()
+        {
+            if (_commands.Count > 0)
+            {
+                _commands.Pop().Undo();
+            }
+            else
+            {
+                GameEvents.InvalidMove?.Invoke();
+            }
+        }
+
+        private void CommitUndo()
+        {
+            ChangeTurn();
+            _isGameOver = false;
         }
     }
 }
