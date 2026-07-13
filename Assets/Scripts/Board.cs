@@ -1,4 +1,7 @@
 using UnityEngine;
+using System.Collections.Generic;
+using UnityEngine.Rendering;
+
 
 namespace TicTacToe
 {
@@ -6,6 +9,7 @@ namespace TicTacToe
     {
         [SerializeField] private Cell[] _cells;
 
+        private Stack<ICell> history = new();
         private string _currentPlayer = "X";
         private bool _isGameOver;
 
@@ -46,6 +50,7 @@ namespace TicTacToe
             }
 
             cell.SetMark(_currentPlayer);
+            history.Push(cell);
             GameEvents.MoveMade?.Invoke();
 
             string winner = CheckWinner();
@@ -68,6 +73,16 @@ namespace TicTacToe
             _currentPlayer = _currentPlayer == "X" ? "O" : "X";
         }
 
+        public void UndoTurn()
+        {
+            if (history.Count == 0)
+            {
+                Debug.LogError("Undo impossible while no turns were played");
+                return;
+            }
+            history.Pop().Clear();
+        }
+        
         private void ResetBoard()
         {
             for (int i = 0; i < _cells.Length; i++)
