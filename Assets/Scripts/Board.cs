@@ -1,4 +1,6 @@
+using CommandPattern;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace TicTacToe
 {
@@ -8,6 +10,7 @@ namespace TicTacToe
 
         private string _currentPlayer = "X";
         private bool _isGameOver;
+        private CommandInvoker _invoker = new CommandInvoker();
 
         private static readonly int[][] WinningLines = new int[][]
         {
@@ -24,11 +27,13 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
+            GameEvents.NewGame += ResetBoard;
         }
 
         private void OnDisable()
         {
             GameEvents.CellClicked -= OnCellClicked;
+            GameEvents.NewGame -= ResetBoard;
         }
 
         private void OnCellClicked(Cell cell)
@@ -45,27 +50,8 @@ namespace TicTacToe
                 return;
             }
 
-            cell.SetMark(_currentPlayer);
-            GameEvents.MoveMade?.Invoke();
-
-            string winner = CheckWinner();
-            if (winner != "")
-            {
-                _isGameOver = true;
-                GameEvents.GameWon?.Invoke(winner);
-                ResetBoard();
-                return;
-            }
-
-            if (IsBoardFull())
-            {
-                _isGameOver = true;
-                GameEvents.GameDrawn?.Invoke();
-                ResetBoard();
-                return;
-            }
-
-            _currentPlayer = _currentPlayer == "X" ? "O" : "X";
+            ICommand move = new MoveCommand(this, cell, _currentPlayer);
+            _invoker.Run(move);
         }
 
         private void ResetBoard()
@@ -76,6 +62,8 @@ namespace TicTacToe
             }
             _currentPlayer = "X";
             _isGameOver = false;
+            
+            _invoker.ClearHistory();
         }
 
         private string CheckWinner()
@@ -105,6 +93,87 @@ namespace TicTacToe
                 }
             }
             return true;
+        }
+
+        public void UndoLastMove()
+        {
+            _invoker.UndoLast();
+        }
+
+
+        private class MoveCommand : ICommand
+        {
+            private Board _board;
+            private Cell _cell;
+            private string _playerMark;
+            private bool _wasWinningMove;
+            private bool _wasDrawMove;
+            
+            public MoveCommand(Board board, Cell cell, string mark)
+            {
+                _board = board;
+                _cell = cell;
+                _playerMark = mark;
+            }
+            
+            
+            public void Execute()
+            {
+                _cell.SetMark(_playerMark);
+                GameEvents.MoveMade?.Invoke();
+
+                if (TryHandleWinningMove()) return;
+                if (TryHandleDrawMove()) return;
+
+                _board._currentPlayer = _board._currentPlayer == "X" ? "O" : "X";
+            }
+
+            private bool TryHandleDrawMove()
+            {
+                if (_board.IsBoardFull())
+                {
+                    _wasDrawMove = true;
+                    _board._isGameOver = true;
+                    GameEvents.GameDrawn?.Invoke();
+                    return true;
+                }
+
+                return false;
+            }
+
+            private bool TryHandleWinningMove()
+            {
+                string winner = _board.CheckWinner();
+                if (winner != "")
+                {
+                    _wasWinningMove = true;
+                    _board._isGameOver = true;
+                    GameEvents.GameWon?.Invoke(winner);
+                    return true;
+                }
+
+                return false;
+            }
+
+            public void Undo()
+            {
+                _cell.Clear();
+                _board._isGameOver = false;
+
+                if (_wasWinningMove)
+                {
+                    GameEvents.WinUndone?.Invoke(_playerMark);
+                    GameEvents.GameRestored?.Invoke();
+                }
+                else if (_wasDrawMove)
+                {
+                    GameEvents.GameRestored?.Invoke();
+                }
+                else
+                {
+                    _board._currentPlayer = _playerMark;
+                }
+            }
         }
     }
 }

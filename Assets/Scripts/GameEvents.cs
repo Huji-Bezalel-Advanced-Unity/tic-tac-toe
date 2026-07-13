@@ -11,7 +11,10 @@ namespace TicTacToe
         public static Action<string> GameWon;
         public static Action GameDrawn;
         public static Action<int, int> ScoreChanged;
-        public static Action<string> ResultReady;
+        public static Action<string> ShowResults;
+        public static Action NewGame;
+        public static Action GameRestored;
+        public static Action<string> WinUndone;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
@@ -22,7 +25,10 @@ namespace TicTacToe
             GameWon = null;
             GameDrawn = null;
             ScoreChanged = null;
-            ResultReady = null;
+            ShowResults = null;
+            NewGame = null;
+            GameRestored = null;
+            WinUndone = null;
         }
     }
 }
