@@ -12,18 +12,20 @@ namespace TicTacToe
 
         private void Awake()
         {
-            _newGameButton.onClick.AddListener(Hide);
+            _newGameButton.onClick.AddListener(OnNewGameButton);
             _root.SetActive(false);
         }
 
         private void OnEnable()
         {
-            GameEvents.ResultReady += OnResultReady;
+            GameEvents.ShowResults += OnResultReady;
+            GameEvents.GameRestored += Hide;
         }
 
         private void OnDisable()
         {
-            GameEvents.ResultReady -= OnResultReady;
+            GameEvents.ShowResults -= OnResultReady;
+            GameEvents.GameRestored -= Hide;
         }
 
         private void OnResultReady(string message)
@@ -35,6 +37,12 @@ namespace TicTacToe
         private void Hide()
         {
             _root.SetActive(false);
+        }
+        
+        private void OnNewGameButton()
+        {
+            Hide();
+            GameEvents.NewGame?.Invoke();
         }
     }
 }

@@ -11,12 +11,14 @@ namespace TicTacToe
         {
             GameEvents.GameWon += OnGameWon;
             GameEvents.GameDrawn += OnGameDrawn;
+            GameEvents.WinUndone += OnWinUndone;
         }
 
         private void OnDisable()
         {
             GameEvents.GameWon -= OnGameWon;
             GameEvents.GameDrawn -= OnGameDrawn;
+            GameEvents.WinUndone -= OnWinUndone;
         }
 
         private void Start()
@@ -36,12 +38,20 @@ namespace TicTacToe
             }
 
             GameEvents.ScoreChanged?.Invoke(_scoreX, _scoreO);
-            GameEvents.ResultReady?.Invoke($"{winner} wins!");
+            GameEvents.ShowResults?.Invoke($"{winner} wins!");
         }
 
         private void OnGameDrawn()
         {
-            GameEvents.ResultReady?.Invoke("Draw!");
+            GameEvents.ShowResults?.Invoke("Draw!");
+        }
+        
+        private void OnWinUndone(string winner)
+        {
+            if (winner == "X") _scoreX--;
+            else _scoreO--;
+
+            GameEvents.ScoreChanged?.Invoke(_scoreX, _scoreO);
         }
     }
 }
