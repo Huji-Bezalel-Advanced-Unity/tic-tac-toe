@@ -3,7 +3,13 @@ using UnityEngine.EventSystems;
 
 namespace TicTacToe
 {
-    public class Cell : MonoBehaviour, IPointerClickHandler
+    public interface ICell
+    {
+        public void SetMark(string mark);
+        public void Clear();
+    }
+    
+    public class Cell : MonoBehaviour, IPointerClickHandler, ICell
     {
         [SerializeField] private GameObject _xMark;
         [SerializeField] private GameObject _oMark;
