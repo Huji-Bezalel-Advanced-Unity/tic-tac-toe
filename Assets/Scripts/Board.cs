@@ -1,13 +1,20 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace TicTacToe
 {
     public class Board : MonoBehaviour
     {
         [SerializeField] private Cell[] _cells;
+        [FormerlySerializedAs("gameManager")]
+        [SerializeField] private GameManager Manager;
 
-        private string _currentPlayer = "X";
-        private bool _isGameOver;
+        public string CurrentPlayer { get; set; } = "X";
+        public bool IsGameOver { get; set; }
+
+        private Stack<ICommand> History = new();
+        public int CellCount => _cells.Length;
 
         private static readonly int[][] WinningLines = new int[][]
         {
@@ -24,16 +31,20 @@ namespace TicTacToe
         private void OnEnable()
         {
             GameEvents.CellClicked += OnCellClicked;
+            GameEvents.UndoRequested += OnUndoRequested;
+            GameEvents.NewGameStarted += OnNewGameStarted;
         }
 
         private void OnDisable()
         {
             GameEvents.CellClicked -= OnCellClicked;
+            GameEvents.UndoRequested -= OnUndoRequested;
+            GameEvents.NewGameStarted -= OnNewGameStarted;
         }
 
         private void OnCellClicked(Cell cell)
         {
-            if (_isGameOver)
+            if (IsGameOver)
             {
                 GameEvents.InvalidMove?.Invoke();
                 return;
@@ -45,40 +56,22 @@ namespace TicTacToe
                 return;
             }
 
-            cell.SetMark(_currentPlayer);
-            GameEvents.MoveMade?.Invoke();
-
-            string winner = CheckWinner();
-            if (winner != "")
-            {
-                _isGameOver = true;
-                GameEvents.GameWon?.Invoke(winner);
-                ResetBoard();
-                return;
-            }
-
-            if (IsBoardFull())
-            {
-                _isGameOver = true;
-                GameEvents.GameDrawn?.Invoke();
-                ResetBoard();
-                return;
-            }
-
-            _currentPlayer = _currentPlayer == "X" ? "O" : "X";
+            ICommand command = new PlaceMarkCommand(this, Manager, cell, CurrentPlayer);
+            command.Execute();
+            History.Push(command);
         }
 
-        private void ResetBoard()
+        public void ResetBoard()
         {
             for (int i = 0; i < _cells.Length; i++)
             {
                 _cells[i].Clear();
             }
-            _currentPlayer = "X";
-            _isGameOver = false;
+            CurrentPlayer = "X";
+            IsGameOver = false;
         }
 
-        private string CheckWinner()
+        public string CheckWinner()
         {
             for (int i = 0; i < WinningLines.Length; i++)
             {
@@ -95,7 +88,7 @@ namespace TicTacToe
             return "";
         }
 
-        private bool IsBoardFull()
+        public bool IsBoardFull()
         {
             for (int i = 0; i < _cells.Length; i++)
             {
@@ -105,6 +98,26 @@ namespace TicTacToe
                 }
             }
             return true;
+        }
+
+        public Cell GetCell(int index)
+        {
+            return _cells[index];
+        }
+
+        private void OnUndoRequested()
+        {
+            if (History.Count == 0)
+            {
+                return;
+            }
+
+            History.Pop().Undo();
+        }
+
+        private void OnNewGameStarted()
+        {
+            History.Clear();
         }
     }
 }

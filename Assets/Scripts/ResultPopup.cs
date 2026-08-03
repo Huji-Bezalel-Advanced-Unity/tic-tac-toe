@@ -13,23 +13,36 @@ namespace TicTacToe
         private void Awake()
         {
             _newGameButton.onClick.AddListener(Hide);
+            _newGameButton.onClick.AddListener(HandleNewGameClick);
             _root.SetActive(false);
         }
 
         private void OnEnable()
         {
             GameEvents.ResultReady += OnResultReady;
+            GameEvents.MoveUndoConfirmed += HandleUndoConfirmed;
         }
 
         private void OnDisable()
         {
             GameEvents.ResultReady -= OnResultReady;
+            GameEvents.MoveUndoConfirmed -= HandleUndoConfirmed;
         }
 
         private void OnResultReady(string message)
         {
             _resultText.text = message;
             _root.SetActive(true);
+        }
+        // i decided to create my own handler for game events
+        private void HandleNewGameClick()
+        {
+            GameEvents.NewGameStarted?.Invoke();
+        }
+
+        private void HandleUndoConfirmed()
+        {
+            Hide();
         }
 
         private void Hide()
