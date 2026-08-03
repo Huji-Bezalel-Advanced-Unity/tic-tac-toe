@@ -7,16 +7,30 @@ namespace TicTacToe
         private int _scoreX;
         private int _scoreO;
 
+        public int ScoreX
+        {
+            get => _scoreX;
+            set => _scoreX = value;
+        }
+
+        public int ScoreO
+        {
+            get => _scoreO;
+            set => _scoreO = value;
+        }
+
         private void OnEnable()
         {
             GameEvents.GameWon += OnGameWon;
             GameEvents.GameDrawn += OnGameDrawn;
+            GameEvents.MoveUndoConfirmed += HandleUndoConfirmed;
         }
 
         private void OnDisable()
         {
             GameEvents.GameWon -= OnGameWon;
             GameEvents.GameDrawn -= OnGameDrawn;
+            GameEvents.MoveUndoConfirmed -= HandleUndoConfirmed;
         }
 
         private void Start()
@@ -42,6 +56,11 @@ namespace TicTacToe
         private void OnGameDrawn()
         {
             GameEvents.ResultReady?.Invoke("Draw!");
+        }
+
+        private void HandleUndoConfirmed()
+        {
+            GameEvents.ScoreChanged?.Invoke(ScoreX, ScoreO);
         }
     }
 }
